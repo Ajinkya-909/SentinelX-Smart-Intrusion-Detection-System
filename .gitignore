@@ -2,3 +2,7 @@ plan/
 /sentinelx_test_logs
 .env
 node_modules/
+sentinelx_test_logs.zip
+sentinelx_test_logs.rar
+sentinelx_auth_simulation.log
+backend/storage/
