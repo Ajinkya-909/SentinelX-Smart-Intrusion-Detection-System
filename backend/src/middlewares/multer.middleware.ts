@@ -1,22 +1,18 @@
 import multer from "multer";
+import os from "os";
 import path from "path";
 import { promises as fs } from "fs";
 import { Request } from "express";
 import { ApiError } from "@/utils/api-error";
 import { UPLOAD_CONFIG, UPLOAD_ERRORS } from "@/constants/upload.constants";
 
-const UPLOAD_DIR = path.join(
-  process.cwd(),
-  UPLOAD_CONFIG.STORAGE_BASE_DIR,
-  UPLOAD_CONFIG.UPLOADS_DIR,
-);
+const TEMP_UPLOAD_DIR = path.join(os.tmpdir(), "sentinelx-uploads");
 
 // ============ WHERE TO SAVE & HOW TO NAME ============
 const storage = multer.diskStorage({
   destination: async (req: Request, file: Express.Multer.File, cb) => {
-    const userId = (req as any).user?.id;
-
-    const userDir = path.join(UPLOAD_DIR, userId);
+    const userId = (req as any).user?.id || "anonymous";
+    const userDir = path.join(TEMP_UPLOAD_DIR, userId);
 
     try {
       await fs.mkdir(userDir, { recursive: true });

@@ -12,12 +12,13 @@ const uploadService = {
     jobName?: string,
   ): Promise<Job> {
     const savedFile = await fileService.checkFile(file);
+    const storedPath = await fileService.persistUploadedFile(file, userId);
 
     let job: Job;
     try {
       const jobData: JobUploadRequest = {
         user_id: userId,
-        file_path: savedFile.path,
+        file_path: storedPath,
         file_name: savedFile.originalName,
         file_size: BigInt(savedFile.size),
       };
@@ -29,7 +30,7 @@ const uploadService = {
       job = await jobService.createJob(jobData);
     } catch (error) {
       try {
-        await fileService.deleteFile(savedFile.path);
+        await fileService.deleteFile(storedPath);
       } catch (deleteError) {
         // Ignore cleanup error
       }
@@ -48,7 +49,7 @@ const uploadService = {
       });
     } catch (error) {
       try {
-        await fileService.deleteFile(savedFile.path);
+        await fileService.deleteFile(storedPath);
       } catch (deleteError) {
         // Ignore cleanup error
       }

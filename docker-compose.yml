@@ -33,6 +33,28 @@ services:
     networks:
       - sentinelx-network
 
+  # S3-Compatible Object Storage (Silo / MinIO drop-in)
+  minio:
+    image: pgsty/silo:latest
+    container_name: sentinelx_minio
+    restart: unless-stopped
+    ports:
+      - "9000:9000"
+      - "9001:9001"
+    environment:
+      MINIO_ROOT_USER: minioadmin
+      MINIO_ROOT_PASSWORD: minioadmin
+    command: server /data --console-address ":9001"
+    volumes:
+      - sentinelx_minio_data:/data
+    networks:
+      - sentinelx-network
+    healthcheck:
+      test: ["CMD", "mc", "ready", "local"]
+      interval: 5s
+      timeout: 5s
+      retries: 5
+
   # ML Service
   ml-service:
     build:
@@ -61,6 +83,12 @@ services:
       DOCKER_DATABASE_URL: postgresql://postgres:supersecretpassword@postgres-db:5432/sentinelx_ids
       DOCKER_REDIS_URL: redis://redis:6379
       ML_SERVICE_URL: http://ml-service:8000
+      S3_ENDPOINT: http://minio:9000
+      S3_BUCKET: sentinelx-logs
+      S3_REGION: us-east-1
+      S3_ACCESS_KEY_ID: minioadmin
+      S3_SECRET_ACCESS_KEY: minioadmin
+      S3_FORCE_PATH_STYLE: "true"
     depends_on:
       postgres-db:
         condition: service_healthy
@@ -68,8 +96,8 @@ services:
         condition: service_started
       ml-service:
         condition: service_started
-    volumes:
-      - sentinelx_storage:/app/storage
+      minio:
+        condition: service_healthy
     networks:
       - sentinelx-network
 
@@ -87,6 +115,12 @@ services:
       DOCKER_DATABASE_URL: postgresql://postgres:supersecretpassword@postgres-db:5432/sentinelx_ids
       DOCKER_REDIS_URL: redis://redis:6379
       ML_SERVICE_URL: http://ml-service:8000
+      S3_ENDPOINT: http://minio:9000
+      S3_BUCKET: sentinelx-logs
+      S3_REGION: us-east-1
+      S3_ACCESS_KEY_ID: minioadmin
+      S3_SECRET_ACCESS_KEY: minioadmin
+      S3_FORCE_PATH_STYLE: "true"
     depends_on:
       postgres-db:
         condition: service_healthy
@@ -94,8 +128,8 @@ services:
         condition: service_started
       ml-service:
         condition: service_started
-    volumes:
-      - sentinelx_storage:/app/storage
+      minio:
+        condition: service_healthy
     networks:
       - sentinelx-network
 
@@ -116,7 +150,7 @@ services:
 volumes:
   sentinelx_pgdata:
   sentinelx_redis_data:
-  sentinelx_storage:
+  sentinelx_minio_data:
 
 networks:
   sentinelx-network:

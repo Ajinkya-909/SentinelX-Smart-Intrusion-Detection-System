@@ -1,4 +1,5 @@
 import { jobService } from "../jobs/job.service";
+import { fileService } from "../files/file.service";
 import { executeOrchestrator } from "@/pipeline/orchestrator-simple";
 import { JobStatusEnum } from "../../types/db.types";
 import { ApiError } from "../../utils/api-error";
@@ -18,7 +19,14 @@ export const pipelineService = {
         );
       }
 
-      await executeOrchestrator(jobId, job.file_path);
+      const { localPath, cleanup } =
+        await fileService.prepareLocalFileForProcessing(job.file_path, jobId);
+
+      try {
+        await executeOrchestrator(jobId, localPath);
+      } finally {
+        await cleanup();
+      }
     } catch (error) {
       // FIX: Do NOT mark the job as FAILED here. The worker (job.worker.ts)
       // is the single authority that decides whether to retry or mark FAILED.
